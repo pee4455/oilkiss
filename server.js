@@ -125,7 +125,7 @@ function fmt2(n) {
 
 async function checkAndAlert() {
   const cfg = loadAlertsConfig();
-  if (!cfg) return;
+  if (!cfg) return { ok: false, reason: 'alerts not configured' };
   const rules = cfg.rules || {};
   const threshold = Number(rules.thresholdPct ?? 1.0);
   const cooldownMs = Number(rules.cooldownHours ?? 6) * 3600 * 1000;
@@ -133,7 +133,7 @@ async function checkAndAlert() {
 
   let prices;
   try { prices = await getAllPrices(); }
-  catch (err) { console.error('[alert] fetch fail:', err.message); return; }
+  catch (err) { console.error('[alert] fetch fail:', err.message); return { ok: false, reason: 'fetch fail: ' + err.message }; }
 
   const now = Date.now();
   const triggered = [];
@@ -147,7 +147,7 @@ async function checkAndAlert() {
     triggered.push(p);
     lastAlertAt.set(p.key, now);
   }
-  if (!triggered.length) return;
+  if (!triggered.length) return { ok: true, triggered: [] };
 
   const ups = triggered.filter(p => p.changePct > 0);
   const downs = triggered.filter(p => p.changePct < 0);
@@ -167,8 +167,10 @@ async function checkAndAlert() {
   try {
     await sendTelegram(msg, cfg);
     console.log(`[alert] sent: ${triggered.map(t => t.key).join(', ')}`);
+    return { ok: true, triggered: triggered.map(t => t.key), sent: true };
   } catch (err) {
     console.error('[alert] telegram send fail:', err.message);
+    return { ok: false, reason: 'telegram: ' + err.message, triggered: triggered.map(t => t.key) };
   }
 }
 
@@ -212,6 +214,26 @@ function serveStatic(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
+  // External cron trigger (e.g. cron-job.org) — runs the alert check on demand.
+  // On a sleeping free host this both wakes the service and drives the alert loop.
+  // Optionally protect with CRON_SECRET env var: call /api/cron/check?key=SECRET
+  if (req.url.startsWith('/api/cron/check')) {
+    const secret = process.env.CRON_SECRET;
+    if (secret) {
+      const u = new URL(req.url, 'http://localhost');
+      const provided = u.searchParams.get('key') || req.headers['x-cron-key'];
+      if (provided !== secret) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'forbidden' }));
+        return;
+      }
+    }
+    const result = await checkAndAlert();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ranAt: new Date().toISOString(), ...result }));
+    return;
+  }
+
   if (req.url.startsWith('/api/alerts/test')) {
     const cfg = loadAlertsConfig();
     if (!cfg) {
