@@ -1,0 +1,13 @@
+{
+  "_comment": "Copy this to alerts.json and fill in your token for LOCAL runs. On Koyeb/cloud, set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID as environment variables instead — do NOT commit real tokens.",
+  "telegram": {
+    "botToken": "PASTE_BOT_TOKEN_HERE",
+    "chatId": "PASTE_CHAT_ID_HERE"
+  },
+  "rules": {
+    "thresholdPct": 1.0,
+    "checkIntervalMinutes": 5,
+    "cooldownHours": 6,
+    "watchSymbols": ["WTI", "BRENT", "GASOIL"]
+  }
+}

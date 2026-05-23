@@ -1,0 +1,34 @@
+# oilkiss
+
+เว็บแอปแสดงราคาน้ำมันโลกและสิงคโปร์/เอเชียแบบเรียลไทม์ พร้อมแจ้งเตือนราคาผ่าน Telegram
+
+A zero-dependency Node.js webapp showing live world & Singapore/Asia oil prices, with Telegram price-move alerts.
+
+## ราคาที่แสดง
+- **โลก:** WTI Crude, Brent Crude, RBOB Gasoline, Natural Gas
+- **สิงคโปร์/เอเชีย:** Brent (เกณฑ์อ้างอิงหลัก) + Heating Oil/Gasoil
+
+ข้อมูลจาก Yahoo Finance (ไม่ต้องใช้ API key)
+
+## การแจ้งเตือน Telegram
+ส่งข้อความเมื่อราคาขึ้นหรือลงเกิน threshold (ดีฟอลต์ ±1% เทียบราคาปิดวันก่อน) เช็คทุก 5 นาที, cooldown 6 ชม. ต่อ symbol
+
+## รันบนเครื่อง (local)
+```bash
+npm start          # หรือ: node server.js
+# เปิด http://localhost:3000  (หรือกำหนด PORT=3737 node server.js)
+```
+สำหรับการแจ้งเตือน: คัดลอก `alerts.example.json` เป็น `alerts.json` แล้วใส่ bot token + chat id
+
+## รันบน cloud (Koyeb / Render / Fly.io ฯลฯ)
+- Build/run: `npm start`
+- ตั้งค่า Environment Variables (อย่า commit token):
+  - `TELEGRAM_BOT_TOKEN` — bot token จาก @BotFather
+  - `TELEGRAM_CHAT_ID` — chat id ของกลุ่ม/แชต
+  - (ออปชัน) `ALERT_THRESHOLD_PCT`, `ALERT_COOLDOWN_HOURS`, `ALERT_CHECK_INTERVAL_MIN`, `ALERT_WATCH_SYMBOLS`
+- แพลตฟอร์มจะกำหนด `PORT` ให้เอง (โค้ดอ่าน `process.env.PORT`)
+
+## API
+- `GET /api/prices` — ราคาทั้งหมด (JSON)
+- `GET /api/alerts/status` — สถานะการแจ้งเตือน
+- `GET /api/alerts/test` — ส่งข้อความทดสอบไป Telegram

@@ -1,0 +1,13 @@
+# Secrets — holds the real Telegram bot token. NEVER commit this.
+alerts.json
+.env
+.env.local
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
